@@ -10,7 +10,9 @@ as KomMonitor related datasets.
 KomMonitor Spatial Data Processor API
 - a running instance of the KomMointor Data Management API
 - a connection to a running **Keycloak** server
-- a Shapefile that provides residential areas
+- a Shapefile that provides residential areas. It is required for jobs that use the `residential_areas` weighting.
+  Set its path with `kommonitor.processor.residential-area-data.shape.filepath`
+  (environment variable `KOMMONITOR_PROCESSOR_RESIDENTIALAREADATA_SHAPE_FILEPATH`).
 
 ## Installation / Building Information
 Being a Maven project, installation and building of the service is as simple as calling ```mvn clean install``` or

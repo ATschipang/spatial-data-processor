@@ -15,10 +15,16 @@ import org.geotools.api.filter.FilterFactory;
 import org.geotools.data.DataUtilities;
 import org.geotools.data.simple.SimpleFeatureCollection;
 import org.geotools.factory.CommonFactoryFinder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ShapeFileLoader implements FeatureLoader<ShapeFileDataSource>{
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ShapeFileLoader.class);
+
+    static final String FILE_PATH_PROPERTY = "kommonitor.processor.residential-area-data.shape.filepath";
 
     @Override
     public String getSupportedDataSource() {
@@ -27,8 +33,19 @@ public class ShapeFileLoader implements FeatureLoader<ShapeFileDataSource>{
 
     @Override
     public SimpleFeatureCollection loadFeatureCollection(ShapeFileDataSource dataSource) throws IOException {
-        File file = new File(dataSource.getFilePath());
+        String filePath = dataSource.getFilePath();
+        if (filePath == null || filePath.isBlank()) {
+            throw new IOException("No residential area shapefile configured. Set " + FILE_PATH_PROPERTY + ".");
+        }
+        File file = new File(filePath);
+        if (!file.isFile()) {
+            throw new IOException("Residential area shapefile not found: " + file.getAbsolutePath());
+        }
         DataStore dataStore = FileDataStoreFinder.getDataStore(file);
+        if (dataStore == null) {
+            throw new IOException("Residential area file is not a readable shapefile: " + file.getAbsolutePath());
+        }
+        LOGGER.debug("Load residential areas from {}", file.getAbsolutePath());
         String typeName = dataStore.getTypeNames()[0];
         FeatureSource<SimpleFeatureType, SimpleFeature> source = dataStore.getFeatureSource(typeName);
         FilterFactory ff = CommonFactoryFinder.getFilterFactory();

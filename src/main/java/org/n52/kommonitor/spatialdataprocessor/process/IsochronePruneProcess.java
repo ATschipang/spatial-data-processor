@@ -304,7 +304,8 @@ public class IsochronePruneProcess implements Process<IsochronePruneProcessType>
             return calculateResidentialAreaWeightedRangeCoverage(spatialUnitGeom, isochronesFc, residentialAreaFc,
                     indicatorId, totalIndicatorScore, range);
         } catch (IOException e) {
-            throw new OperationException(String.format("Could not load residential areas from data source %s", dataSource.getType()));
+            throw new OperationException(
+                    String.format("Could not load residential areas from data source %s", dataSource.getType()), e);
         }
     }
 
@@ -476,7 +477,8 @@ public class IsochronePruneProcess implements Process<IsochronePruneProcessType>
             SimpleFeatureCollection residentialAreaFc = featureLoader.loadFeatureCollection(dataSource);
             return calculateResidentialAreaWeightedIntersection(isochronesFc, spatialUnitFc, residentialAreaFc);
         } catch (IOException e) {
-            throw new OperationException(String.format("Could not load residential areas from data source %s", dataSource.getType()));
+            throw new OperationException(
+                    String.format("Could not load residential areas from data source %s", dataSource.getType()), e);
         }
     }
 
