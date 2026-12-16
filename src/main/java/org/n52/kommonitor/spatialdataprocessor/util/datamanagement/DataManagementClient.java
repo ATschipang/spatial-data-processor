@@ -10,6 +10,7 @@ import org.n52.kommonitor.models.SpatialUnitOverviewType;
 import org.n52.kommonitor.spatialdataprocessor.util.FeatureUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -18,8 +19,8 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
-import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Response;
 import retrofit2.Retrofit;
 import retrofit2.converter.jackson.JacksonConverterFactory;
@@ -36,21 +37,31 @@ public class DataManagementClient {
     private final FeatureUtils featureUtils = new FeatureUtils();
 
  // Inject Spring's auto-configured ObjectMapper instead of creating a new one
+    @Autowired
     public DataManagementClient(
             @Value("${config.data-management.baseUrl}") String baseUrl, 
             ObjectMapper springManagedMapper) {
-        
-        // Bridge OkHttp logging directly to Spring's SLF4J logger
-        HttpLoggingInterceptor loggingInterceptor = new HttpLoggingInterceptor(message -> log.debug("OkHttp: {}", message));
-        loggingInterceptor.setLevel(HttpLoggingInterceptor.Level.BODY); // Set to BODY temporarily to see the full request/response
+        this(baseUrl, springManagedMapper, null);
+    }
 
-        OkHttpClient httpClient = new OkHttpClient.Builder()
-                .addInterceptor(loggingInterceptor)
-                .build();
+    DataManagementClient(String baseUrl, ObjectMapper mapper, Interceptor transport) {
+        OkHttpClient.Builder clientBuilder = new OkHttpClient.Builder();
+        clientBuilder
+                .addInterceptor(chain -> {
+                    okhttp3.Request request = chain.request();
+                    okhttp3.Response response = chain.proceed(request);
+                    log.debug("Data-management {} {} HTTP status {}",
+                            request.method(), request.url().encodedPath(), response.code());
+                    return response;
+                });
+        if (transport != null) {
+            clientBuilder.addInterceptor(transport);
+        }
+        OkHttpClient httpClient = clientBuilder.build();
 
         Retrofit retrofit = new Retrofit.Builder()
                 .baseUrl(baseUrl) // Note: Ensure baseUrl ends with a trailing slash '/' in your application.properties
-                .addConverterFactory(JacksonConverterFactory.create(springManagedMapper))
+                .addConverterFactory(JacksonConverterFactory.create(mapper))
                 .client(httpClient)
                 .build();
 
